@@ -4,7 +4,7 @@ Tables: profiles (users), categories, suggestions, admin_responses.
 
 ## Try it now
 Open `index.html`. With no keys set it runs in demo mode (data in your browser).
-Citizen: citizen@demo.com / citizen123, Admin: admin@demo.com / admin123.
+
 
 ## 1. Set up the database (Supabase, free)
 1. Sign in at supabase.com > **New project**.
