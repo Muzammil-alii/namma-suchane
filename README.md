@@ -1,35 +1,43 @@
 # Namma Suchane (ನಮ್ಮ ಸೂಚನೆ)
-Digital suggestion box for local governance. HTML/CSS/JS frontend + Supabase (PostgreSQL) database and auth.
-Tables: profiles (users), categories, suggestions, admin_responses.
+Karnataka-wide digital suggestion box. HTML, CSS, JavaScript, Python (FastAPI), SQL (Supabase).
 
-## Try it now
-Open `index.html`. With no keys set it runs in demo mode (data in your browser).
+## 1. Database
+1. supabase.com > New project.
+2. SQL Editor > paste `database/schema.sql` > Run.
+3. Authentication > Providers > Phone: enable. For free testing add a test number: `919999999999=123456` (log in with 9999999999, OTP 123456).
+4. Copy the Project URL and anon key into `js/config.js` (never the service_role key).
+5. Make yourself admin after first login: `update profiles set role='admin' where phone='919999999999';`
 
+## 2. Run on your laptop
+Terminal 1:
 
-## 1. Set up the database (Supabase, free)
-1. Sign in at supabase.com > **New project**.
-2. **SQL Editor > New query**, paste all of `schema.sql`, click **Run**.
-3. **Project Settings > API**: copy the Project URL and the `anon` public key.
-4. In `index.html`, fill `const CFG={url:"...",key:"..."}` near the top of the script.
-5. (Easier testing) **Authentication > Providers > Email**: turn off "Confirm email".
-6. Register on your site, then in the SQL Editor run: `update profiles set role='admin' where email='YOUR-EMAIL';`
+    cd backend
+    pip install -r requirements.txt
+    set SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+    set SUPABASE_ANON_KEY=YOUR-ANON-KEY
+    uvicorn main:app --reload
 
-## 2. Upload to GitHub
-1. github.com > **+ > New repository** > name `namma-suchane` > Public > Create.
-2. Install Git, open a terminal in this folder, then:
-```
-git init
-git add .
-git commit -m "Namma Suchane"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/namma-suchane.git
-git push -u origin main
-```
-(Password prompt: use a Personal Access Token from GitHub > Settings > Developer settings.)
+(Mac/Linux: use `export` instead of `set`. PowerShell: `$env:SUPABASE_URL="..."`.)
 
-## 3. Host it
-GitHub Pages: repo **Settings > Pages** > Deploy from a branch > `main` / `(root)` > Save. Live at `https://YOUR-USERNAME.github.io/namma-suchane/`.
-Or Vercel: vercel.com > Import the GitHub repo > Deploy.
+Terminal 2, in the project folder: `python -m http.server 5500`, then open http://localhost:5500
 
-The anon key is safe to publish: Row Level Security in `schema.sql` decides who can read or change what.
-Java/JDBC: Supabase is PostgreSQL, so a Java service can connect with the connection string from Project Settings > Database.
+## 3. Host the backend (Render)
+1. Push the code to GitHub (step 4).
+2. render.com > New > Web Service > pick the repo.
+3. Root Directory `backend`; Build `pip install -r requirements.txt`; Start `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+4. Environment: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `ORIGINS=https://muzammil-alii.github.io`.
+5. Put the Render URL in `api` in `js/config.js`.
+
+## 4. Push to GitHub
+Clone your repo, delete the old `schema.sql`, copy these files into it, then:
+
+    git add -A
+    git commit -m "v3: phone OTP, languages, districts, location, Python API"
+    git push origin main
+
+## 5. Host the website
+Repo Settings > Pages > Deploy from a branch > main / (root) > Save.
+Live at https://muzammil-alii.github.io/namma-suchane/
+
+## Real SMS
+Test numbers are for demos only. Public use needs a paid SMS provider (e.g. Twilio, or MSG91 through a Supabase Send SMS hook) and DLT registration in India.

@@ -1,0 +1,10 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #fff8e7; color: #1d1d1d; }
+header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 16px; background: #c8102e; color: #fff; border-bottom: 8px solid #ffcd00; }
+h1 { margin: 0; }
+main { max-width: 640px; margin: auto; padding: 16px; }
+form { display: grid; gap: 10px; }
+[hidden] { display: none !important; }
+input, select, textarea, button { font: inherit; padding: 10px; border: 2px solid #1d1d1d; border-radius: 8px; }
+button { background: #ffcd00; font-weight: 700; cursor: pointer; }
+#map { height: 260px; }
+article { background: #fff; border-left: 8px solid #c8102e; padding: 12px; margin-top: 12px; border-radius: 8px; }
