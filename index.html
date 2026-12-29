@@ -1,46 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Namma Suchane</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Namma Suchane – Digital suggestion box for your ward</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Noto+Sans+Kannada:wght@500;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <h1>ನಮ್ಮ ಸೂಚನೆ <small>Namma Suchane</small></h1>
-    <select id="lang"><option value="en">English</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option><option value="ur">اردو</option></select>
-    <button id="logout" data-t="logout" hidden></button>
-  </header>
-  <main>
-    <p id="msg" role="status"></p>
-    <form id="login">
-      <input id="name" data-p="name">
-      <input id="phone" type="tel" pattern="[6-9][0-9]{9}" maxlength="10" data-p="phone" required>
-      <input id="otp" inputmode="numeric" maxlength="6" data-p="otp" hidden>
-      <button id="loginBtn" data-t="send"></button>
-    </form>
-    <form id="report" hidden>
-      <input id="title" data-p="title" minlength="5" maxlength="100" required>
-      <select id="category" required></select>
-      <textarea id="description" data-p="desc" minlength="10" maxlength="1000" required></textarea>
-      <select id="district" required></select>
-      <select id="corp" hidden></select>
-      <input id="town" data-p="town" required>
-      <input id="ward" type="number" min="1" max="999" data-p="ward" required>
-      <input id="address" data-p="address" maxlength="300" required>
-      <input id="pincode" pattern="5[6-9][0-9]{4}" maxlength="6" data-p="pin" required>
-      <button type="button" id="locate" data-t="locate"></button>
-      <div id="map"></div>
-      <button data-t="submit"></button>
-    </form>
-    <section id="list"></section>
-  </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/app.js"></script>
+<header class="nav" id="nav"></header>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<footer>Namma Suchane · Digital suggestion box for local governance · Built for citizens of Karnataka</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

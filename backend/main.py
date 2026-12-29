@@ -26,6 +26,11 @@ class Suggestion(BaseModel):
     longitude: float | None = Field(default=None, ge=74.0, le=78.6)
 
 
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+
 @app.get("/pincode/{pin}")
 def pincode(pin: str):
     if not (pin.isdigit() and len(pin) == 6):

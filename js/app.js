@@ -1,129 +1,129 @@
-const db = supabase.createClient(CONFIG.url, CONFIG.key);
-const $ = id => document.getElementById(id);
-const CORPS = { Central: 63, North: 72, South: 72, West: 112, East: 50 };
-const STATUS = ["Received", "Under review", "In progress", "Done"];
-let map, marker, point = null, districts = [], otpSent = false;
+const sb=supabase.createClient(CONFIG.url,CONFIG.key);
+const CATS=["Roads","Water","Garbage","Streetlights","Parks","Safety","Other"],STAT=["Received","Under review","In progress","Done"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const dt=d=>new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+function toast(m){const e=$("#toast");e.textContent=m?.message||m;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),4000)}
+const must=({data,error})=>{if(error)throw error.message;return data};
+const some=r=>{if(!must(r).length)throw"You are not allowed to do that."};
+let lang=localStorage.getItem("lang")||"en",live,districts=[];
+document.documentElement.lang=lang;document.documentElement.dir=lang==="ur"?"rtl":"ltr";
 
-const say = text => $("msg").textContent = text;
-const safe = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const option = (value, label) => `<option value="${value}">${label}</option>`;
-
-function translate() {
-  const lang = $("lang").value;
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
-  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
-  document.querySelectorAll("[data-p]").forEach(e => e.placeholder = t(e.dataset.p));
-  if (otpSent) $("loginBtn").textContent = t("verify");
-  const chosen = $("district").value;
-  $("district").innerHTML = option("", t("district")) + districts.map(d => option(d.name, lang === "kn" ? d.name_kn : d.name)).join("");
-  $("district").value = chosen;
-  if ($("category").options[0]) $("category").options[0].text = t("category");
-}
-
-function setPoint(lat, lng) {
-  point = { lat, lng };
-  marker ? marker.setLatLng(point) : marker = L.marker(point).addTo(map);
-}
-
-async function show() {
-  const { data: { session } } = await db.auth.getSession();
-  $("login").hidden = !!session;
-  $("report").hidden = $("logout").hidden = !session;
-  $("list").innerHTML = "";
-  if (!session) return;
-  const [d, c, me, rows] = await Promise.all([
-    db.from("districts").select().order("name"),
-    db.from("categories").select(),
-    db.from("profiles").select("role").eq("user_id", session.user.id).single(),
-    db.from("suggestions").select("*, admin_responses(response)").order("created_at", { ascending: false })
-  ]);
-  districts = d.data || [];
-  $("category").innerHTML = option("", t("category")) + (c.data || []).map(x => option(x.category_id, x.category_name)).join("");
-  translate();
-  if (!map) {
-    map = L.map("map").setView([15.3, 75.7], 6);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(map);
-    map.on("click", e => setPoint(e.latlng.lat, e.latlng.lng));
-  }
-  const admin = me.data?.role === "admin";
-  (rows.data || []).forEach(r => {
-    const card = document.createElement("article");
-    card.innerHTML = `<b>${safe(r.title)}</b> (${r.status})<p>${safe(r.description)}</p>
-      <small>${safe(r.address)}, ${safe(r.town)}, Ward ${r.ward}, ${r.district} ${r.pincode}</small>` +
-      r.admin_responses.map(a => `<p>↳ ${safe(a.response)}</p>`).join("");
-    if (r.latitude) card.innerHTML += `<p><a target="_blank" href="https://www.google.com/maps?q=${r.latitude},${r.longitude}">Map</a></p>`;
-    if (admin) {
-      const status = document.createElement("select");
-      status.innerHTML = STATUS.map(s => option(s, s)).join("");
-      status.value = r.status;
-      status.onchange = () => db.from("suggestions").update({ status: status.value }).eq("suggestion_id", r.suggestion_id).then(show);
-      const reply = document.createElement("input");
-      reply.placeholder = "Reply + Enter";
-      reply.onkeydown = e => {
-        if (e.key === "Enter" && reply.value) db.from("admin_responses").insert({ suggestion_id: r.suggestion_id, response: reply.value }).then(show);
-      };
-      card.append(status, reply);
-    }
-    $("list").append(card);
-  });
-}
-
-$("login").onsubmit = async e => {
-  e.preventDefault();
-  const phone = "+91" + $("phone").value;
-  const { error } = otpSent
-    ? await db.auth.verifyOtp({ phone, token: $("otp").value, type: "sms" })
-    : await db.auth.signInWithOtp({ phone, options: { data: { name: $("name").value } } });
-  say(error ? error.message : "");
-  if (error) return;
-  otpSent = !otpSent;
-  $("otp").hidden = !otpSent;
-  translate();
-  $("loginBtn").textContent = t(otpSent ? "verify" : "send");
-  if (!otpSent) show();
+const A={
+ async me(){const{data:{session}}=await sb.auth.getSession();if(!session)return null;
+  const p=must(await sb.from("profiles").select("*").eq("user_id",session.user.id).maybeSingle());
+  return p&&{id:p.user_id,name:p.name||"Citizen",role:p.role}},
+ async list(){return must(await sb.from("suggestions").select("*,categories(category_name),profiles(name),admin_responses(response_id,response,created_at)").order("created_at",{ascending:false}))
+  .map(r=>({...r,id:r.suggestion_id,category:r.categories?.category_name||"Other",author:r.profiles?.name,responses:r.admin_responses||[]}))},
+ async status(id,v){some(await sb.from("suggestions").update({status:v}).eq("suggestion_id",id).select())},
+ async respond(id,t){must(await sb.from("admin_responses").insert({suggestion_id:id,response:t}))},
+ async delSug(id){some(await sb.from("suggestions").delete().eq("suggestion_id",id).select())},
+ async delResp(id){some(await sb.from("admin_responses").delete().eq("response_id",id).select())}
 };
 
-$("district").onchange = () => {
-  const bengaluru = $("district").value === "Bengaluru Urban";
-  $("corp").hidden = !bengaluru;
-  $("corp").innerHTML = option("", "GBA / other") + Object.keys(CORPS).map(k => option(k, `Bengaluru ${k} City Corporation`)).join("");
-  $("ward").max = 999;
-};
-$("corp").onchange = () => {
-  $("ward").max = CORPS[$("corp").value] || 999;
-  if ($("corp").value) $("town").value = `Bengaluru ${$("corp").value}`;
-};
+function nav(me){$("#nav").innerHTML=`<a class="logo" href="#/">Namma Suchane <span lang="kn">ನಮ್ಮ ಸೂಚನೆ</span></a><nav>
+ <select id="lang" aria-label="Language"><option value="en">English</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option><option value="ur">اردو</option></select>${me?
+ `<a href="#/${me.role==="admin"?"admin":"dashboard"}">${me.role==="admin"?"Admin panel":"Dashboard"}</a><button class="pill" id="out">${t("logout")}</button>`:
+ `<a href="#/login">Log in</a><a class="pill" href="#/register">Sign up</a>`}</nav>`;
+ $("#lang").value=lang;$("#lang").onchange=e=>{localStorage.setItem("lang",e.target.value);location.reload()};
+ $("#out")?.addEventListener("click",async()=>{await sb.auth.signOut();location.hash="#/";route()})}
+const tag=s=>`<span class="tag s-${s.replace(" ","-")}">${s}</span>`;
+function card(s,adm,own){return `<article class="card"><div class="row">${tag(s.status)}<small>${esc(s.category)} · ${dt(s.created_at)}${adm?" · "+esc(s.author):""}</small></div>
+ <h3>${esc(s.title)}</h3><p>${esc(s.description)}</p><small>${esc([s.address,s.town,"Ward "+s.ward,s.district,s.pincode].join(", "))}</small>${s.latitude?` <a target="_blank" href="https://www.google.com/maps?q=${s.latitude},${s.longitude}">Map</a>`:""}
+ <div class="trk" title="${s.status}">${STAT.map((x,i)=>`<i class="${i<=STAT.indexOf(s.status)?"on":""}"></i>`).join("")}</div>
+ ${s.responses.map(r=>`<div class="resp"><span><b>Official response:</b> ${esc(r.response)}</span>${adm?`<button class="x" data-delresp="${r.response_id}">Delete reply</button>`:""}</div>`).join("")}
+ ${adm?`<div class="adm"><select data-st="${s.id}">${STAT.map(x=>`<option ${x===s.status?"selected":""}>${x}</option>`).join("")}</select><input data-rs="${s.id}" placeholder="Write a response"><button class="mini" data-send="${s.id}">Reply</button></div>`:""}
+ ${adm||own?`<button class="del" data-delsug="${s.id}">Delete suggestion</button>`:""}</article>`}
 
-$("pincode").onchange = async () => {
-  const res = await fetch(`${CONFIG.api}/pincode/${$("pincode").value}`);
-  const data = await res.json();
-  say(res.ok ? data.areas.join(", ") : data.detail);
-};
+function home(){$("#app").innerHTML=`
+<section class="hero"><div><h1>Your voice.<br>Your ward.<br>Your change.</h1>
+<p>Send suggestions to your local government, track every one from Received to Done, and read the official reply.</p>
+<a class="btn" href="#/register">Create free account</a><a class="btn alt" href="#/login">Log in</a></div>
+<div class="art"><div class="slip"><b>Fix the streetlights on 8th Cross</b>Six lights are off. Women walk home in the dark.</div><div class="bx"><i></i>ಸೂಚನಾ ಪೆಟ್ಟಿಗೆ</div></div></section>
+<div class="tick"><div>${"Roads · Water · Garbage · Streetlights · Parks · Safety · ".repeat(8)}</div></div>
+<section class="sec"><h2>How it works</h2><ol class="steps"><li><b>Register</b>Verify with a code sent to your email or phone.</li><li><b>Submit a suggestion</b>Pick a category and describe it.</li><li><b>Stored securely</b>Saved in a PostgreSQL database.</li><li><b>Admin reviews</b>Officials update status and reply.</li><li><b>Track the result</b>Watch your suggestion get fixed.</li></ol></section>
+<section class="sec dark"><h2>Built for both sides</h2><div class="feat"><div><h3>For citizens</h3><ul><li>Sign up with email or phone</li><li>Submit and delete suggestions</li><li>Track status live</li><li>Read official responses</li></ul></div><div><h3>For admins</h3><ul><li>Manage all submissions</li><li>Update status</li><li>Add or delete responses</li><li>View analytics</li></ul></div></div></section>`}
 
-$("locate").onclick = () => navigator.geolocation.getCurrentPosition(p => {
-  setPoint(p.coords.latitude, p.coords.longitude);
-  map.setView(point, 17);
-}, err => say(err.message));
+function wire(me,reload){
+ $("#app").onchange=async e=>{if(!e.target.dataset.st)return;try{await A.status(e.target.dataset.st,e.target.value);toast("Status updated");reload()}catch(x){toast(x)}};
+ $("#app").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  try{if(d.send){const v=document.querySelector(`[data-rs="${d.send}"]`).value.trim();if(!v)return toast("Write a response first");await A.respond(d.send,v);toast("Response sent");reload()}
+   else if(d.delsug){if(!confirm("Delete this suggestion permanently? Any replies on it will be deleted too."))return;await A.delSug(d.delsug);toast("Suggestion deleted");reload()}
+   else if(d.delresp){if(!confirm("Delete this reply?"))return;await A.delResp(d.delresp);toast("Reply deleted");reload()}
+  }catch(x){toast(x)}}}
 
-$("report").onsubmit = async e => {
-  e.preventDefault();
-  const { data: { session } } = await db.auth.getSession();
-  const body = { category_id: +$("category").value, ward: +$("ward").value, latitude: point?.lat, longitude: point?.lng };
-  ["title", "description", "district", "town", "address", "pincode"].forEach(k => body[k] = $(k).value);
-  say("...");
-  const res = await fetch(`${CONFIG.api}/suggestions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) return say("Could not submit. Check the fields.");
-  $("report").reset();
-  await show();
-  say(t("done"));
-};
 
-$("lang").onchange = translate;
-$("logout").onclick = async () => { await db.auth.signOut(); show(); };
-translate();
-show();
+// Login and sign up with a one-time code (no password)
+function auth(mode){const reg=mode==="register";let by="email",sent=null;
+ const draw=()=>{const off=by==="phone"&&!CONFIG.sms;
+  $("#app").innerHTML=`<form class="authcard" id="af"><h2>${reg?"Create account":"Welcome back"}</h2>
+  <div class="tabs">${["email","phone"].map(x=>`<button type="button" data-by="${x}" class="${x===by?"on":""}">${x==="email"?"Email":"Phone"}</button>`).join("")}</div>
+  ${off?'<p class="hint">SMS codes are not switched on yet. Please use email.</p>':`
+  ${reg?`<label>${t("name")}<input name="name" required maxlength="60" autocomplete="name"></label>`:""}
+  <label>${by==="email"?"Email":t("phone")}<input name="id" required ${by==="email"?'type="email" autocomplete="email"':'type="tel" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national"'}></label>
+  <label id="codebox" hidden>${t("otp")}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
+  <button class="btn">${t("send")}</button>`}
+  <p style="margin-top:14px">${reg?'Already registered? <a href="#/login">Log in</a>':'New here? <a href="#/register">Create an account</a>'}</p></form>`;
+  document.querySelectorAll("[data-by]").forEach(b=>b.onclick=()=>{by=b.dataset.by;sent=null;draw()});
+  $("#af").onsubmit=submit};
+ const submit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector(".btn");btn.disabled=true;
+  try{if(!sent){const v=f.elements.id.value.trim(),who=by==="email"?{email:v}:{phone:"+91"+v};
+     const{error}=await sb.auth.signInWithOtp({...who,options:{shouldCreateUser:reg,data:reg?{name:f.elements.name.value.trim()}:undefined}});
+     if(error)throw /signups not allowed/i.test(error.message)?"No account found. Please sign up first.":error.message;
+     sent=who;f.elements.id.readOnly=true;$("#codebox").hidden=false;f.elements.code.required=true;f.elements.code.focus();btn.textContent=t("verify");toast("Code sent")}
+   else{must(await sb.auth.verifyOtp({...sent,token:f.elements.code.value.trim(),type:by==="email"?"email":"sms"}));
+     const me=await A.me();location.hash=me.role==="admin"?"#/admin":"#/dashboard"}
+  }catch(x){toast(x)}btn.disabled=false};
+ draw()}
+
+// Re-run paint() whenever the database changes
+function watch(paint){live=sb.channel("live");
+ ["suggestions","admin_responses"].forEach(table=>live.on("postgres_changes",{event:"*",schema:"public",table},()=>{
+  if(!document.activeElement?.matches(".adm *"))paint().catch(toast)}));
+ live.subscribe()}
+
+async function dash(me){
+ districts=must(await sb.from("districts").select().order("name"));
+ let point=null;
+ const field=(k,n,extra)=>`<label>${t(k)}<input name="${n}" required ${extra}></label>`;
+ $("#app").innerHTML=`<section class="wrap"><h2>Hi ${esc(me.name.split(" ")[0])}, what needs fixing?</h2><div class="stats" id="stats"></div>
+ <div class="two"><form class="slip2" id="f">
+ <label>${t("category")}<select name="category_id">${CATS.map((c,i)=>`<option value="${i+1}">${c}</option>`).join("")}</select></label>
+ ${field("title","title",'minlength="5" maxlength="100"')}
+ <label>${t("desc")}<textarea name="description" rows="4" required minlength="10" maxlength="1000"></textarea></label>
+ <label>${t("district")}<select name="district" required><option value="">${t("district")}</option>${districts.map(d=>`<option value="${d.name}">${lang==="kn"?d.name_kn:d.name}</option>`).join("")}</select></label>
+ ${field("town","town",'minlength="2" maxlength="80"')}${field("ward","ward",'type="number" min="1" max="999"')}
+ ${field("address","address",'minlength="5" maxlength="300"')}${field("pin","pincode",'pattern="5[6-9][0-9]{4}" maxlength="6"')}
+ <button type="button" class="btn alt" id="loc">${t("locate")}</button>
+ <button class="btn">${t("submit")}</button></form><div id="list"></div></div></section>`;
+ const paint=async()=>{const l=await A.list();
+  $("#stats").innerHTML=[[l.length,"submitted"],[l.filter(s=>s.status==="Done").length,"resolved"],[l.reduce((a,s)=>a+s.responses.length,0),"responses"]].map(([n,w])=>`<div class="stat"><strong>${n}</strong>${w}</div>`).join("");
+  $("#list").innerHTML=l.map(s=>card(s,false,true)).join("")||'<p class="empty">Nothing yet. Your first suggestion starts here.</p>'};
+ $("#loc").onclick=()=>navigator.geolocation.getCurrentPosition(p=>{point=p.coords;toast("Location added")},e=>toast(e.message));
+ $("#f").onsubmit=async e=>{e.preventDefault();const form=e.target,btn=form.querySelector("button.btn:not(.alt)"),body=Object.fromEntries(new FormData(form));
+  Object.assign(body,{category_id:+body.category_id,ward:+body.ward,latitude:point?.latitude,longitude:point?.longitude});
+  btn.disabled=true;toast("Sending... the first one can take a minute");
+  try{const{data:{session}}=await sb.auth.getSession();
+   const res=await fetch(`${CONFIG.api}/suggestions`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify(body)});
+   if(!res.ok)throw"Could not submit. Check the fields (location must be inside Karnataka).";
+   form.reset();point=null;toast(t("done"));await paint()}catch(x){toast(x)}btn.disabled=false};
+ wire(me,paint);await paint();watch(paint)}
+
+async function admin(me){
+ const bars=rows=>{const m=Math.max(1,...rows.map(r=>r[1]));return rows.map(([n,c])=>`<div class="bar"><span>${n}</span><b style="width:${c/m*100}%"></b><em>${c}</em></div>`).join("")};
+ const paint=async()=>{const l=await A.list(),u=must(await sb.from("profiles").select("*"));
+  $("#app").innerHTML=`<section class="wrap"><h2>Admin panel</h2>
+  <div class="stats">${[[u.length,"users"],[l.length,"total"],[l.filter(s=>s.status==="Done").length,"resolved"]].map(([n,w])=>`<div class="stat"><strong>${n}</strong>${w}</div>`).join("")}</div>
+  <div class="bars"><div class="card"><h3>By status</h3>${bars(STAT.map(s=>[s,l.filter(x=>x.status===s).length]))}</div><div class="card"><h3>By category</h3>${bars(CATS.map(c=>[c,l.filter(x=>x.category===c).length]))}</div></div>
+  <div class="card"><h3>Registered users</h3><div class="tbl"><table><tr><th>Name</th><th>Email</th><th>Phone</th><th>Suggestions</th></tr>${u.map(p=>`<tr><td>${esc(p.name||"-")}</td><td>${esc(p.email||"-")}</td><td>${esc(p.phone||"-")}</td><td>${l.filter(s=>s.user_id===p.user_id).length}</td></tr>`).join("")}</table></div></div>
+  ${l.map(s=>card(s,true)).join("")||'<p class="empty">No submissions yet.</p>'}</section>`};
+ wire(me,paint);await paint();watch(paint)}
+
+async function route(){const p=location.hash.slice(2)||"home";$("#app").onchange=$("#app").onclick=null;scrollTo(0,0);
+ if(live){sb.removeChannel(live);live=null}
+ try{const me=await A.me();nav(me);
+  if(me&&p!=="home")return me.role==="admin"?await admin(me):await dash(me);
+  if(p==="login"||p==="register")return auth(p);
+  if(p!=="home"){location.hash="#/login";return}home()}catch(x){toast(x)}}
+addEventListener("hashchange",route);route();
+fetch(`${CONFIG.api}/health`).catch(()=>{}); // wake the free Render server early
