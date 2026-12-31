@@ -53,28 +53,25 @@ function wire(me,reload){
   }catch(x){toast(x)}}}
 
 
-// Sign up: password + email code + SMS code. Login: password, or a code if left blank
+// Sign up: password + one code (email OR mobile). Login: password, or a code if left blank
 function auth(mode){const reg=mode==="register";let step=null,phone="";
  const inp=(l,n,x)=>`<label>${l}<input name="${n}" ${x}></label>`;
  $("#app").innerHTML=`<form class="authcard" id="af"><h2>${reg?"Create account":"Welcome back"}</h2>
- ${reg?inp("Your name","name",'required maxlength="60"')+inp("Mobile number (10 digits)","phone",'type="tel" required pattern="[6-9][0-9]{9}" maxlength="10"')+inp("Email","email",'type="email" required')+inp("Password","password",'type="password" required minlength="8"')
+ ${reg?inp("Your name","name",'required maxlength="60"')+inp("Mobile number (10 digits)","phone",'type="tel" required pattern="[6-9][0-9]{9}" maxlength="10"')+inp("Email","email",'type="email" required')+inp("Password","password",'type="password" required minlength="8"')+'<label>Send code to<select name="by"><option value="email">Email</option><option value="phone">Mobile number</option></select></label>'
  :inp("Email or mobile number","id",'required')+inp("Password","password",'type="password"')}
  <label id="codebox" hidden><span id="codelabel">Enter OTP</span><input name="code" inputmode="numeric" maxlength="8"></label>
- <button class="btn">${reg?"Send OTP":"Log in"}</button><button type="button" class="btn alt" id="skip" hidden>Skip for now</button>
+ <button class="btn">${reg?"Send OTP":"Log in"}</button>
  <p><a href="#/${reg?"login":"register"}">${reg?"Log in":"Create an account"}</a></p></form>`;
  const f=$("#af"),btn=f.querySelector("button.btn");
  const ask=(next,label)=>{step=next;$("#codebox").hidden=false;$("#codelabel").textContent=label;f.elements.code.value="";f.elements.code.required=true;btn.textContent="Verify";toast("Code sent")};
  const done=async()=>{const me=await A.me();location.hash=me.role==="admin"?"#/admin":"#/dashboard"};
- $("#skip").onclick=done;
  f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));btn.disabled=true;
   try{if(step){must(await sb.auth.verifyOtp({...step.who,token:v.code.trim(),type:step.type}));
-     if(reg&&step.type==="email"){$("#skip").hidden=!!CONFIG.strict;
-      must(await sb.auth.updateUser({phone}));ask({who:{phone},type:"phone_change"},"Enter the code sent to your mobile")}
-     else await done()}
-   else if(reg){const email=v.email.trim();phone="+91"+v.phone;
-     const r=must(await sb.auth.signUp({email,password:v.password,options:{data:{name:v.name.trim(),email,phone:"91"+v.phone}}}));
+     await done()}
+   else if(reg){const email=v.email.trim(),phone="91"+v.phone,who=v.by==="email"?{email}:{phone:"+"+phone};
+     const r=must(await sb.auth.signUp({...who,password:v.password,options:{data:{name:v.name.trim(),email,phone}}}));
      if(r.user?.identities?.length===0)throw"Already registered. Please log in.";
-     ask({who:{email},type:"email"},"Enter the code sent to your email")}
+     ask({who,type:who.email?"email":"sms"},"Enter OTP")}
    else{const id=v.id.trim(),who=id.includes("@")?{email:id}:{phone:"+91"+id};
      if(v.password){must(await sb.auth.signInWithPassword({...who,password:v.password}));await done()}
      else{must(await sb.auth.signInWithOtp({...who,options:{shouldCreateUser:false}}));ask({who,type:who.email?"email":"sms"},"Enter OTP")}}

@@ -1,5 +1,7 @@
 // Every screen text: English|Kannada|Hindi
-const WORDS = `Namma Suchane|ನಮ್ಮ ಸೂಚನೆ|नम्म सूचने
+const WORDS = `Send code to|ಕೋಡ್ ಎಲ್ಲಿಗೆ ಕಳುಹಿಸಬೇಕು|कोड कहाँ भेजें
+Mobile number|ಮೊಬೈಲ್ ಸಂಖ್ಯೆ|मोबाइल नंबर
+Namma Suchane|ನಮ್ಮ ಸೂಚನೆ|नम्म सूचने
 Log in|ಲಾಗಿನ್|लॉग इन
 Sign up|ನೋಂದಣಿ|साइन अप
 Log out|ಲಾಗ್ ಔಟ್|लॉग आउट
