@@ -2,12 +2,12 @@ const sb=supabase.createClient(CONFIG.url,CONFIG.key);
 const CATS=["Roads","Water","Garbage","Streetlights","Parks","Safety","Other"],STAT=["Received","Under review","In progress","Done"];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const dt=d=>new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const dt=d=>new Date(d).toLocaleDateString(lang+"-IN",{day:"numeric",month:"short",year:"numeric"});
 function toast(m){const e=$("#toast");e.textContent=m?.message||m;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),4000)}
 const must=({data,error})=>{if(error)throw error.message;return data};
 const some=r=>{if(!must(r).length)throw"You are not allowed to do that."};
 let lang=localStorage.getItem("lang")||"en",live,districts=[];
-document.documentElement.lang=lang;document.documentElement.dir=lang==="ur"?"rtl":"ltr";
+document.documentElement.lang=lang;if(!["en","kn","hi"].includes(lang))lang=document.documentElement.lang="en";
 
 const A={
  async me(){const{data:{session}}=await sb.auth.getSession();if(!session)return null;
@@ -21,18 +21,18 @@ const A={
  async delResp(id){some(await sb.from("admin_responses").delete().eq("response_id",id).select())}
 };
 
-function nav(me){$("#nav").innerHTML=`<a class="logo" href="#/">Namma Suchane <span lang="kn">ನಮ್ಮ ಸೂಚನೆ</span></a><nav>
- <select id="lang" aria-label="Language"><option value="en">English</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option><option value="ur">اردو</option></select>${me?
+function nav(me){$("#nav").innerHTML=`<a class="logo" href="#/">Namma Suchane</a><nav>
+ <select id="lang" aria-label="Language"><option value="en">English</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option></select>${me?
  `<a href="#/${me.role==="admin"?"admin":"dashboard"}">${me.role==="admin"?"Admin panel":"Dashboard"}</a><button class="pill" id="out">${t("logout")}</button>`:
  `<a href="#/login">Log in</a><a class="pill" href="#/register">Sign up</a>`}</nav>`;
  $("#lang").value=lang;$("#lang").onchange=e=>{localStorage.setItem("lang",e.target.value);location.reload()};
  $("#out")?.addEventListener("click",async()=>{await sb.auth.signOut();location.hash="#/";route()})}
 const tag=s=>`<span class="tag s-${s.replace(" ","-")}">${s}</span>`;
 function card(s,adm,own){return `<article class="card"><div class="row">${tag(s.status)}<small>${esc(s.category)} · ${dt(s.created_at)}${adm?" · "+esc(s.author):""}</small></div>
- <h3>${esc(s.title)}</h3><p>${esc(s.description)}</p><small>${esc([s.address,s.town,"Ward "+s.ward,s.district,s.pincode].join(", "))}</small>${s.latitude?` <a target="_blank" href="https://www.google.com/maps?q=${s.latitude},${s.longitude}">Map</a>`:""}
+ <h3 translate="no">${esc(s.title)}</h3><p translate="no">${esc(s.description)}</p><small>${esc([s.address,s.town,tr("Ward number")+" "+s.ward,tr(s.district),s.pincode].join(", "))}</small>${s.latitude?` <a target="_blank" href="https://www.google.com/maps?q=${s.latitude},${s.longitude}">Map</a>`:""}
  <div class="trk" title="${s.status}">${STAT.map((x,i)=>`<i class="${i<=STAT.indexOf(s.status)?"on":""}"></i>`).join("")}</div>
  ${s.responses.map(r=>`<div class="resp"><span><b>Official response:</b> ${esc(r.response)}</span>${adm?`<button class="x" data-delresp="${r.response_id}">Delete reply</button>`:""}</div>`).join("")}
- ${adm?`<div class="adm"><select data-st="${s.id}">${STAT.map(x=>`<option ${x===s.status?"selected":""}>${x}</option>`).join("")}</select><input data-rs="${s.id}" placeholder="Write a response"><button class="mini" data-send="${s.id}">Reply</button></div>`:""}
+ ${adm?`<div class="adm"><select data-st="${s.id}">${STAT.map(x=>`<option value="${x}" ${x===s.status?"selected":""}>${x}</option>`).join("")}</select><input data-rs="${s.id}" placeholder="Write a response"><button class="mini" data-send="${s.id}">Reply</button></div>`:""}
  ${adm||own?`<button class="del" data-delsug="${s.id}">Delete suggestion</button>`:""}</article>`}
 
 function home(){$("#app").innerHTML=`
@@ -40,7 +40,7 @@ function home(){$("#app").innerHTML=`
 <p>Send suggestions to your local government, track every one from Received to Done, and read the official reply.</p>
 <a class="btn" href="#/register">Create free account</a><a class="btn alt" href="#/login">Log in</a></div>
 <div class="art"><div class="slip"><b>Fix the streetlights on 8th Cross</b>Six lights are off. Women walk home in the dark.</div><div class="bx"><i></i>ಸೂಚನಾ ಪೆಟ್ಟಿಗೆ</div></div></section>
-<div class="tick"><div>${"Roads · Water · Garbage · Streetlights · Parks · Safety · ".repeat(8)}</div></div>
+<div class="tick"><div>${(CATS.slice(0,6).map(tr).join(" · ")+" · ").repeat(8)}</div></div>
 <section class="sec"><h2>How it works</h2><ol class="steps"><li><b>Register</b>Verify with a code sent to your email or phone.</li><li><b>Submit a suggestion</b>Pick a category and describe it.</li><li><b>Stored securely</b>Saved in a PostgreSQL database.</li><li><b>Admin reviews</b>Officials update status and reply.</li><li><b>Track the result</b>Watch your suggestion get fixed.</li></ol></section>
 <section class="sec dark"><h2>Built for both sides</h2><div class="feat"><div><h3>For citizens</h3><ul><li>Sign up with email or phone</li><li>Submit and delete suggestions</li><li>Track status live</li><li>Read official responses</li></ul></div><div><h3>For admins</h3><ul><li>Manage all submissions</li><li>Update status</li><li>Add or delete responses</li><li>View analytics</li></ul></div></div></section>`}
 
@@ -48,33 +48,37 @@ function wire(me,reload){
  $("#app").onchange=async e=>{if(!e.target.dataset.st)return;try{await A.status(e.target.dataset.st,e.target.value);toast("Status updated");reload()}catch(x){toast(x)}};
  $("#app").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   try{if(d.send){const v=document.querySelector(`[data-rs="${d.send}"]`).value.trim();if(!v)return toast("Write a response first");await A.respond(d.send,v);toast("Response sent");reload()}
-   else if(d.delsug){if(!confirm("Delete this suggestion permanently? Any replies on it will be deleted too."))return;await A.delSug(d.delsug);toast("Suggestion deleted");reload()}
-   else if(d.delresp){if(!confirm("Delete this reply?"))return;await A.delResp(d.delresp);toast("Reply deleted");reload()}
+   else if(d.delsug){if(!confirm(tr("Delete this suggestion permanently?")))return;await A.delSug(d.delsug);toast("Suggestion deleted");reload()}
+   else if(d.delresp){if(!confirm(tr("Delete this reply?")))return;await A.delResp(d.delresp);toast("Reply deleted");reload()}
   }catch(x){toast(x)}}}
 
 
-// Login and sign up with a one-time code (no password)
-function auth(mode){const reg=mode==="register";let by="email",sent=null;
- const draw=()=>{const off=by==="phone"&&!CONFIG.sms;
-  $("#app").innerHTML=`<form class="authcard" id="af"><h2>${reg?"Create account":"Welcome back"}</h2>
-  <div class="tabs">${["email","phone"].map(x=>`<button type="button" data-by="${x}" class="${x===by?"on":""}">${x==="email"?"Email":"Phone"}</button>`).join("")}</div>
-  ${off?'<p class="hint">SMS codes are not switched on yet. Please use email.</p>':`
-  ${reg?`<label>${t("name")}<input name="name" required maxlength="60" autocomplete="name"></label>`:""}
-  <label>${by==="email"?"Email":t("phone")}<input name="id" required ${by==="email"?'type="email" autocomplete="email"':'type="tel" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national"'}></label>
-  <label id="codebox" hidden>${t("otp")}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
-  <button class="btn">${t("send")}</button>`}
-  <p style="margin-top:14px">${reg?'Already registered? <a href="#/login">Log in</a>':'New here? <a href="#/register">Create an account</a>'}</p></form>`;
-  document.querySelectorAll("[data-by]").forEach(b=>b.onclick=()=>{by=b.dataset.by;sent=null;draw()});
-  $("#af").onsubmit=submit};
- const submit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector(".btn");btn.disabled=true;
-  try{if(!sent){const v=f.elements.id.value.trim(),who=by==="email"?{email:v}:{phone:"+91"+v};
-     const{error}=await sb.auth.signInWithOtp({...who,options:{shouldCreateUser:reg,data:reg?{name:f.elements.name.value.trim()}:undefined}});
-     if(error)throw /signups not allowed/i.test(error.message)?"No account found. Please sign up first.":error.message;
-     sent=who;f.elements.id.readOnly=true;$("#codebox").hidden=false;f.elements.code.required=true;f.elements.code.focus();btn.textContent=t("verify");toast("Code sent")}
-   else{must(await sb.auth.verifyOtp({...sent,token:f.elements.code.value.trim(),type:by==="email"?"email":"sms"}));
-     const me=await A.me();location.hash=me.role==="admin"?"#/admin":"#/dashboard"}
-  }catch(x){toast(x)}btn.disabled=false};
- draw()}
+// Sign up: password + email code + SMS code. Login: password, or a code if left blank
+function auth(mode){const reg=mode==="register";let step=null,phone="";
+ const inp=(l,n,x)=>`<label>${l}<input name="${n}" ${x}></label>`;
+ $("#app").innerHTML=`<form class="authcard" id="af"><h2>${reg?"Create account":"Welcome back"}</h2>
+ ${reg?inp("Your name","name",'required maxlength="60"')+inp("Mobile number (10 digits)","phone",'type="tel" required pattern="[6-9][0-9]{9}" maxlength="10"')+inp("Email","email",'type="email" required')+inp("Password","password",'type="password" required minlength="8"')
+ :inp("Email or mobile number","id",'required')+inp("Password","password",'type="password"')}
+ <label id="codebox" hidden><span id="codelabel">Enter OTP</span><input name="code" inputmode="numeric" maxlength="8"></label>
+ <button class="btn">${reg?"Send OTP":"Log in"}</button><button type="button" class="btn alt" id="skip" hidden>Skip for now</button>
+ <p><a href="#/${reg?"login":"register"}">${reg?"Log in":"Create an account"}</a></p></form>`;
+ const f=$("#af"),btn=f.querySelector("button.btn");
+ const ask=(next,label)=>{step=next;$("#codebox").hidden=false;$("#codelabel").textContent=label;f.elements.code.value="";f.elements.code.required=true;btn.textContent="Verify";toast("Code sent")};
+ const done=async()=>{const me=await A.me();location.hash=me.role==="admin"?"#/admin":"#/dashboard"};
+ $("#skip").onclick=done;
+ f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));btn.disabled=true;
+  try{if(step){must(await sb.auth.verifyOtp({...step.who,token:v.code.trim(),type:step.type}));
+     if(reg&&step.type==="email"){$("#skip").hidden=!!CONFIG.strict;
+      must(await sb.auth.updateUser({phone}));ask({who:{phone},type:"phone_change"},"Enter the code sent to your mobile")}
+     else await done()}
+   else if(reg){const email=v.email.trim();phone="+91"+v.phone;
+     const r=must(await sb.auth.signUp({email,password:v.password,options:{data:{name:v.name.trim(),email,phone:"91"+v.phone}}}));
+     if(r.user?.identities?.length===0)throw"Already registered. Please log in.";
+     ask({who:{email},type:"email"},"Enter the code sent to your email")}
+   else{const id=v.id.trim(),who=id.includes("@")?{email:id}:{phone:"+91"+id};
+     if(v.password){must(await sb.auth.signInWithPassword({...who,password:v.password}));await done()}
+     else{must(await sb.auth.signInWithOtp({...who,options:{shouldCreateUser:false}}));ask({who,type:who.email?"email":"sms"},"Enter OTP")}}
+  }catch(x){toast(x)}btn.disabled=false}}
 
 // Re-run paint() whenever the database changes
 function watch(paint){live=sb.channel("live");
@@ -86,12 +90,12 @@ async function dash(me){
  districts=must(await sb.from("districts").select().order("name"));
  let point=null;
  const field=(k,n,extra)=>`<label>${t(k)}<input name="${n}" required ${extra}></label>`;
- $("#app").innerHTML=`<section class="wrap"><h2>Hi ${esc(me.name.split(" ")[0])}, what needs fixing?</h2><div class="stats" id="stats"></div>
+ $("#app").innerHTML=`<section class="wrap"><h2><span>What needs fixing?</span> <span translate="no">${esc(me.name)}</span></h2><div class="stats" id="stats"></div>
  <div class="two"><form class="slip2" id="f">
  <label>${t("category")}<select name="category_id">${CATS.map((c,i)=>`<option value="${i+1}">${c}</option>`).join("")}</select></label>
  ${field("title","title",'minlength="5" maxlength="100"')}
  <label>${t("desc")}<textarea name="description" rows="4" required minlength="10" maxlength="1000"></textarea></label>
- <label>${t("district")}<select name="district" required><option value="">${t("district")}</option>${districts.map(d=>`<option value="${d.name}">${lang==="kn"?d.name_kn:d.name}</option>`).join("")}</select></label>
+ <label>${t("district")}<select name="district" required><option value="">${t("district")}</option>${districts.map(d=>`<option value="${d.name}">${lang==="kn"?d.name_kn:tr(d.name)}</option>`).join("")}</select></label>
  ${field("town","town",'minlength="2" maxlength="80"')}${field("ward","ward",'type="number" min="1" max="999"')}
  ${field("address","address",'minlength="5" maxlength="300"')}${field("pin","pincode",'pattern="5[6-9][0-9]{4}" maxlength="6"')}
  <button type="button" class="btn alt" id="loc">${t("locate")}</button>
