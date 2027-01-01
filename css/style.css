@@ -53,3 +53,9 @@ footer{padding:26px 5vw;background:var(--ink);color:var(--sun);text-align:center
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1;padding:9px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font-weight:800}.tabs button.on{background:var(--ink);color:var(--sun)}
 .nav select{width:auto;margin:0;padding:6px}.slip2 .btn.alt{margin-bottom:14px}[hidden]{display:none!important}
+/* Messages and the verify pop-up appear at the top */
+#toast{top:90px;bottom:auto;transform:translate(-50%,-250px);visibility:hidden;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);width:max-content;max-width:90vw}
+#toast.on{transform:translate(-50%,0);visibility:visible}
+.ask{margin:16px auto auto;width:min(460px,92vw);padding:24px;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:var(--r);box-shadow:8px 8px 0 var(--ink);text-align:center}
+.ask[open]{animation:slidein .35s ease}@keyframes slidein{from{translate:0 -120%}}
+.ask::backdrop{background:#15133d99}.ask h3{margin-bottom:16px}.ask .btn{margin:6px}

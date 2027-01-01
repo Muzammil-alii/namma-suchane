@@ -3,7 +3,7 @@ const CATS=["Roads","Water","Garbage","Streetlights","Parks","Safety","Other"],S
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const dt=d=>new Date(d).toLocaleDateString(lang+"-IN",{day:"numeric",month:"short",year:"numeric"});
-function toast(m){const e=$("#toast");e.textContent=m?.message||m;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),4000)}
+function toast(m){const e=$("#toast");e.classList.toggle("bad",!!m?.message);e.textContent=m?.message||m;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),4000)}
 const must=({data,error})=>{if(error)throw error.message;return data};
 const some=r=>{if(!must(r).length)throw"You are not allowed to do that."};
 let lang=localStorage.getItem("lang")||"en",live,districts=[];
@@ -36,13 +36,9 @@ function card(s,adm,own){return `<article class="card"><div class="row">${tag(s.
  ${adm||own?`<button class="del" data-delsug="${s.id}">Delete suggestion</button>`:""}</article>`}
 
 function home(){$("#app").innerHTML=`
-<section class="hero"><div><h1>Your voice.<br>Your ward.<br>Your change.</h1>
-<p>Send suggestions to your local government, track every one from Received to Done, and read the official reply.</p>
-<a class="btn" href="#/register">Create free account</a><a class="btn alt" href="#/login">Log in</a></div>
-<div class="art"><div class="slip"><b>Fix the streetlights on 8th Cross</b>Six lights are off. Women walk home in the dark.</div><div class="bx"><i></i>ಸೂಚನಾ ಪೆಟ್ಟಿಗೆ</div></div></section>
-<div class="tick"><div>${(CATS.slice(0,6).map(tr).join(" · ")+" · ").repeat(8)}</div></div>
-<section class="sec"><h2>How it works</h2><ol class="steps"><li><b>Register</b>Verify with a code sent to your email or phone.</li><li><b>Submit a suggestion</b>Pick a category and describe it.</li><li><b>Stored securely</b>Saved in a PostgreSQL database.</li><li><b>Admin reviews</b>Officials update status and reply.</li><li><b>Track the result</b>Watch your suggestion get fixed.</li></ol></section>
-<section class="sec dark"><h2>Built for both sides</h2><div class="feat"><div><h3>For citizens</h3><ul><li>Sign up with email or phone</li><li>Submit and delete suggestions</li><li>Track status live</li><li>Read official responses</li></ul></div><div><h3>For admins</h3><ul><li>Manage all submissions</li><li>Update status</li><li>Add or delete responses</li><li>View analytics</li></ul></div></div></section>`}
+<section class="giant"><h1>Namma Suchane</h1><p>Send suggestions to your local government, track every one from Received to Done, and read the official reply.</p><div><a class="btn" href="#/register">Create free account</a><a class="btn alt" href="#/login">Log in</a></div></section>
+<section class="scroll"><div class="stage"><div class="scene"><div class="mail">✉️</div><div class="tilt"><div class="cube"><i style="--n:0;--h:215"><b>🛣️</b><span>Roads</span></i><i style="--n:1;--h:190"><b>💧</b><span>Water</span></i><i style="--n:2;--h:130"><b>🗑️</b><span>Garbage</span></i><i style="--n:3;--h:45"><b>💡</b><span>Streetlights</span></i><i style="--n:4;--h:95"><b>🌳</b><span>Parks</span></i><i style="--n:5;--h:350"><b>🛡️</b><span>Safety</span></i><i style="--n:6;--h:270"><b>💬</b><span>Other</span></i><div class="lid" style="clip-path:polygon(71.7% 95.0%,98.7% 61.1%,89.1% 18.8%,50.0% 0.0%,10.9% 18.8%,1.3% 61.1%,28.3% 95.0%)"></div></div></div></div><div class="panels"><div class="on"><b><span>🛣️</span> <span>Roads</span></b><a class="btn" href="#/register">Submit a suggestion</a></div><div><b><span>💧</span> <span>Water</span></b><a class="btn" href="#/register">Submit a suggestion</a></div><div><b><span>🗑️</span> <span>Garbage</span></b><a class="btn" href="#/register">Submit a suggestion</a></div><div><b><span>💡</span> <span>Streetlights</span></b><a class="btn" href="#/register">Submit a suggestion</a></div><div><b><span>🌳</span> <span>Parks</span></b><a class="btn" href="#/register">Submit a suggestion</a></div><div><b><span>🛡️</span> <span>Safety</span></b><a class="btn" href="#/register">Submit a suggestion</a></div><div><b><span>💬</span> <span>Other</span></b><a class="btn" href="#/register">Submit a suggestion</a></div></div></div></section>
+<section class="sec"><h2>How it works</h2><ol class="steps"><li><b>Register</b>Verify with a code sent to your email or phone.</li><li><b>Submit a suggestion</b>Pick a category and describe it.</li><li><b>Admin reviews</b>Officials update status and reply.</li><li><b>Track the result</b>Watch your suggestion get fixed.</li></ol></section>`}
 
 function wire(me,reload){
  $("#app").onchange=async e=>{if(!e.target.dataset.st)return;try{await A.status(e.target.dataset.st,e.target.value);toast("Status updated");reload()}catch(x){toast(x)}};
@@ -53,28 +49,46 @@ function wire(me,reload){
   }catch(x){toast(x)}}}
 
 
-// Sign up: password + one code (email OR mobile). Login: password, or a code if left blank
-function auth(mode){const reg=mode==="register";let step=null,phone="";
+// Code pop-up for email or mobile
+function otp({channel,canSwitch,to,send,verify}){return new Promise(resolve=>{
+ const d=document.createElement("dialog");d.className="otp";
+ d.innerHTML=`<button class="close">×</button><svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><rect x="22" width="124" height="84" rx="12" fill="#fbb040"/><path d="M24 4l60 38 60-38" fill="#fdc77d"/><circle cx="20" cy="34" r="16" fill="none" stroke="#f15a29" stroke-width="11"/><path d="M20 52v34" stroke="#f15a29" stroke-width="10"/><rect x="80" y="54" width="70" height="22" rx="6" fill="#f2f4f4"/><text x="89" y="72" font-size="18" letter-spacing="3">******</text></svg>
+ <h3></h3><p>Enter the 6-digit code we sent to</p><p translate="no"><b></b></p><div class="boxes">${"<span></span>".repeat(6)}<input inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="OTP"></div><p class="err"></p>
+ <button class="link swap"></button><button class="go">Verify</button><button class="link again">Resend code</button>`;
+ const q=x=>d.querySelector(x),input=q("input"),err=q(".err");
+ const draw=()=>d.querySelectorAll(".boxes span").forEach((b,i)=>{b.textContent=input.value[i]||"";b.classList.toggle("on",i===Math.min(input.value.length,5))});
+ const run=async f=>{err.textContent="";try{await f()}catch(x){err.textContent=x?.message||x}};
+ const start=()=>run(async()=>{const mail=channel==="email";input.value="";draw();
+  q("h3").textContent=mail?"Verify your email":"Verify your mobile number";q("b").textContent=to(channel);
+  q(".swap").textContent=mail?"Verify with mobile instead":"Verify with email instead";await send(channel)});
+ const end=ok=>{d.close();d.remove();resolve(ok)};
+ input.oninput=()=>{input.value=input.value.replace(/\D/g,"");draw()};
+ const go=()=>run(async()=>{await verify(channel,input.value);end(true)});
+ input.onkeydown=e=>{if(e.key==="Enter")go()};q(".go").onclick=go;
+ q(".again").onclick=start;q(".close").onclick=()=>end(false);d.oncancel=()=>end(false);
+ q(".swap").hidden=!canSwitch;q(".swap").onclick=()=>{channel=channel==="email"?"phone":"email";start()};
+ document.body.append(d);d.showModal();input.focus();start()})}
+
+// Sign up: one code (email or mobile). Login: password, or a code if left blank
+function auth(mode){const reg=mode==="register";
  const inp=(l,n,x)=>`<label>${l}<input name="${n}" ${x}></label>`;
  $("#app").innerHTML=`<form class="authcard" id="af"><h2>${reg?"Create account":"Welcome back"}</h2>
- ${reg?inp("Your name","name",'required maxlength="60"')+inp("Mobile number (10 digits)","phone",'type="tel" required pattern="[6-9][0-9]{9}" maxlength="10"')+inp("Email","email",'type="email" required')+inp("Password","password",'type="password" required minlength="8"')+'<label>Send code to<select name="by"><option value="email">Email</option><option value="phone">Mobile number</option></select></label>'
+ ${reg?inp("Your name","name",'required maxlength="60"')+inp("Mobile number (10 digits)","phone",'type="tel" required pattern="[6-9][0-9]{9}" maxlength="10"')+inp("Email","email",'type="email" required')+inp("Password","password",'type="password" required minlength="8"')
  :inp("Email or mobile number","id",'required')+inp("Password","password",'type="password"')}
- <label id="codebox" hidden><span id="codelabel">Enter OTP</span><input name="code" inputmode="numeric" maxlength="8"></label>
  <button class="btn">${reg?"Send OTP":"Log in"}</button>
  <p><a href="#/${reg?"login":"register"}">${reg?"Log in":"Create an account"}</a></p></form>`;
- const f=$("#af"),btn=f.querySelector("button.btn");
- const ask=(next,label)=>{step=next;$("#codebox").hidden=false;$("#codelabel").textContent=label;f.elements.code.value="";f.elements.code.required=true;btn.textContent="Verify";toast("Code sent")};
  const done=async()=>{const me=await A.me();location.hash=me.role==="admin"?"#/admin":"#/dashboard"};
- f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));btn.disabled=true;
-  try{if(step){must(await sb.auth.verifyOtp({...step.who,token:v.code.trim(),type:step.type}));
-     await done()}
-   else if(reg){const email=v.email.trim(),phone="91"+v.phone,who=v.by==="email"?{email}:{phone:"+"+phone};
-     const r=must(await sb.auth.signUp({...who,password:v.password,options:{data:{name:v.name.trim(),email,phone}}}));
-     if(r.user?.identities?.length===0)throw"Already registered. Please log in.";
-     ask({who,type:who.email?"email":"sms"},"Enter OTP")}
-   else{const id=v.id.trim(),who=id.includes("@")?{email:id}:{phone:"+91"+id};
-     if(v.password){must(await sb.auth.signInWithPassword({...who,password:v.password}));await done()}
-     else{must(await sb.auth.signInWithOtp({...who,options:{shouldCreateUser:false}}));ask({who,type:who.email?"email":"sms"},"Enter OTP")}}
+ $("#af").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector("button"),v=Object.fromEntries(new FormData(e.target));btn.disabled=true;
+  const id=(v.id||"").trim(),email=reg?v.email.trim():id,phone="+91"+(reg?v.phone:id);
+  const who=c=>c==="email"?{email}:{phone};
+  const verify=async(c,token)=>must(await sb.auth.verifyOtp({...who(c),token,type:c==="email"?"email":"sms"}));
+  try{
+   if(!reg&&v.password){must(await sb.auth.signInWithPassword({...who(id.includes("@")?"email":"phone"),password:v.password}));await done()}
+   else{const send=async c=>{
+       if(!reg)return must(await sb.auth.signInWithOtp({...who(c),options:{shouldCreateUser:false}}));
+       const r=must(await sb.auth.signUp({...who(c),password:v.password,options:{data:{name:v.name.trim(),email,phone:phone.slice(1)}}}));
+       if(r.user?.identities?.length===0)throw"Already registered. Please log in."};
+     if(await otp({channel:reg||id.includes("@")?"email":"phone",canSwitch:reg,to:c=>who(c)[c],send,verify}))await done()}
   }catch(x){toast(x)}btn.disabled=false}}
 
 // Re-run paint() whenever the database changes

@@ -1,5 +1,13 @@
 // Every screen text: English|Kannada|Hindi
-const WORDS = `Send code to|ಕೋಡ್ ಎಲ್ಲಿಗೆ ಕಳುಹಿಸಬೇಕು|कोड कहाँ भेजें
+const WORDS = `Verify your email|ನಿಮ್ಮ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ|अपना ईमेल सत्यापित करें
+Verify your mobile number|ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಿ|अपना मोबाइल नंबर सत्यापित करें
+Enter the 6-digit code we sent to|ನಾವು ಕಳುಹಿಸಿದ 6 ಅಂಕಿಯ ಕೋಡ್ ನಮೂದಿಸಿ|भेजा गया 6 अंकों का कोड डालें
+Verify with mobile instead|ಬದಲಿಗೆ ಮೊಬೈಲ್‌ನಿಂದ ಪರಿಶೀಲಿಸಿ|इसके बजाय मोबाइल से सत्यापन करें
+Verify with email instead|ಬದಲಿಗೆ ಇಮೇಲ್‌ನಿಂದ ಪರಿಶೀಲಿಸಿ|इसके बजाय ईमेल से सत्यापन करें
+Resend code|ಕೋಡ್ ಮತ್ತೆ ಕಳುಹಿಸಿ|कोड दोबारा भेजें
+Verify your account using|ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಹೇಗೆ ಪರಿಶೀಲಿಸಬೇಕು|खाते का सत्यापन कैसे करें
+Cancel|ರದ್ದುಮಾಡಿ|रद्द करें
+Send code to|ಕೋಡ್ ಎಲ್ಲಿಗೆ ಕಳುಹಿಸಬೇಕು|कोड कहाँ भेजें
 Mobile number|ಮೊಬೈಲ್ ಸಂಖ್ಯೆ|मोबाइल नंबर
 Namma Suchane|ನಮ್ಮ ಸೂಚನೆ|नम्म सूचने
 Log in|ಲಾಗಿನ್|लॉग इन
