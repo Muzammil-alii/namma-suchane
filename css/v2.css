@@ -36,3 +36,7 @@ footer{background:#ffffff99;color:#3b3aa8}
 /* Drag to spin instead of scroll */
 .scroll{height:auto}.stage{position:relative;top:0;height:auto;min-height:620px;padding:32px 0;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y}
 .stage.drag{cursor:grabbing}.stage::after{content:"↔ 👆";opacity:.6;font-size:1.3rem}
+/* Category scenes */
+body{overflow-x:hidden}.scroll{width:100vw;margin-left:calc(50% - 50vw)}.stage{isolation:isolate;background:none}.stage::after{content:none}
+.bg{position:absolute;inset:0;z-index:-1;background:center bottom/cover no-repeat;opacity:0;transition:opacity .6s;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 88%,transparent)}
+.bg.show{opacity:.65}
